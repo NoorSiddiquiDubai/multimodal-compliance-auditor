@@ -60,15 +60,24 @@ flowchart TD
 
 ### 2. United Arab Emirates — MoIAT & GSO Standards
 * **GSO 9:2013 Clause 4.1 Arabic Language Mandate:** Automatic critical rejection if Arabic translation is omitted from consumer-facing packaging.
-* **GSO 150-1 Production & Expiry Stamping:** Strict Day/Month/Year (`DD/MM/YYYY`) calendar formatting verification.
-* **GSO 9:2013 Clause 4.5 Country of Origin:** Mandatory origin declaration for customs clearance.
+* **GSO 150-1 Production & Expiry Stamping:** Strict Day/Month/Year (`DD/MM/YYYY`) calendar formatting plus chronological `EXP > PROD` validation.
+* **GSO 9:2013 Clause 4.4–4.5 Net Weight, Origin & Importer:** Validates metric units, Country of Origin, and local UAE importer identification, plus Dubai Municipality (Montaji) medical claim restrictions.
+
+### 3. European Union — EFSA & Regulation (EU) No 1169/2011
+* **Art. 7(3) & EC 1924/2006:** Prohibits unauthorized medicinal or disease-treatment claims.
+* **Art. 21 & Annex II:** Validates explicit declaration of the 14 mandatory EU food allergens (including celery, mustard, lupin, molluscs, and sulphites).
+* **Art. 23, 24, 30 & 9(1)(h):** Checks mandatory nutrition table (`kJ`/`kcal`), metric net quantity, durability date, and EU Food Business Operator (FBO) identity.
+
+### 4. B2B Agro-Chemical & Fertilizer Export Packaging — UN GHS Rev. 10
+* **Signal Words & H/P Statements:** Enforces `DANGER`/`WARNING` (plus Arabic `خطر`/`تحذير` for UAE shipments) and GHS hazard/precautionary statements.
+* **Trade & Traceability:** Validates NPK / chemical composition, bulk metric net weight (`kg`/`MT`), and Batch/Lot COA traceability.
 
 ---
 
 ## 🔒 Cryptographic Audit Trail
 
 Every audit run produces a deterministic SHA-256 fingerprint:
-$$\text{Audit Hash} = \text{SHA256}(\text{audit\_id} \mathbin{\Vert} \text{label\_id} \mathbin{\Vert} \text{timestamp} \mathbin{\Vert} \text{status} \mathbin{\Vert} \text{violations\_fingerprint})$$
+$$\text{Audit Hash} = \text{SHA256}(\text{audit\_id} \mathbin{\Vert} \text{label\_id} \mathbin{\Vert} \text{product\_category} \mathbin{\Vert} \text{source\_type} \mathbin{\Vert} \text{timestamp} \mathbin{\Vert} \text{status} \mathbin{\Vert} \text{violations\_fingerprint})$$
 
 This prevents post-audit tampering and gives quality assurance teams, customs brokers, and legal counsel an immutable verification token.
 
@@ -78,19 +87,38 @@ This prevents post-audit tampering and gives quality assurance teams, customs br
 
 ### Install dependencies
 ```bash
+# System OCR engine (English + Arabic packs) for image label auditing
+sudo apt-get install -y tesseract-ocr tesseract-ocr-eng tesseract-ocr-ara
+
 pip install -r requirements.txt
 ```
 
 ### Run tests
 ```bash
-pytest --tb=short
+pytest -v --tb=short
 ```
 
 ### Run the API locally
 ```bash
+# Optional: enforce X-API-Key authentication on all /api/v1/* endpoints
+export COMPLIANCE_API_KEY="your-secret-key"
+export CORS_ALLOW_ORIGINS="http://localhost:3000"
+
 uvicorn app.main:app --reload --port 8000
 ```
 Open API docs: `http://localhost:8000/docs`
+
+### Audit an Image or PDF Label (`POST /api/v1/audit/file`)
+```bash
+curl -X POST http://localhost:8000/api/v1/audit/file \
+  -H "X-API-Key: your-secret-key" \
+  -F "file=@label.png" \
+  -F "label_id=LBL-100" \
+  -F "product_name=Granular Urea 46% N" \
+  -F "product_category=AGRO_CHEMICAL" \
+  -F "jurisdiction=MOIAT_UAE" \
+  -F "ocr_lang=eng+ara"
+```
 
 ### Run with Docker
 ```bash
